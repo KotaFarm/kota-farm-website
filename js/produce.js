@@ -48,10 +48,11 @@
     // the sheet's own name and description.
     function buildCatalogue(cropStatuses) {
         // If no crop has a harvest at all, the Harvest tab failed to load;
-        // show everything (as Unavailable) rather than an empty page.
+        // show everything (as Unavailable) rather than an empty page. A crop
+        // the farm marked "In stock" by hand shows even without a harvest.
         var harvestLoaded = cropStatuses.some(function (s) { return !!s.lastHarvest; });
         return cropStatuses.filter(function (s) {
-            return !harvestLoaded || !!s.lastHarvest;
+            return !harvestLoaded || !!s.lastHarvest || s.available;
         }).map(function (s) {
             var cfg = findConfigFor(s.name);
             var base = cfg ? Object.assign({}, cfg) : {};
@@ -521,8 +522,8 @@
         if (diff > 80) closeDetail();
     }, { passive: true });
 
-    // ── Live catalogue + availability from the farm sheet ──
-    // Cached per session so navigating back doesn't refetch three CSVs.
+    // ── Live catalogue + availability (Kovana API, sheet as fallback) ──
+    // Cached per session so navigating back doesn't refetch.
     var AVAIL_CACHE_KEY = 'kotaFarmCrops';
     var availLoaded = false;
 

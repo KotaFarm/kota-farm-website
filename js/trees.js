@@ -1,6 +1,13 @@
 /* ──────────────────────────────────────────────────────────────
    Tree progress — data layer + rendering
 
+   SOURCE: the Kovana farm app's public API (KOVANA_TREES), where trees and
+   checks are logged (and copied in daily from AppSheet). It never publishes
+   notes, so cards show no notes. If the API can't be reached, load() falls
+   back to the sheet tabs below.
+
+   Fallback:
+
    Three sheets joined:
      Trees     — one row per tagged tree (Tag, Crop ref, Zone, Status)
      Progress  — many rows per tree (Date, four photo paths, Notes)
@@ -16,6 +23,14 @@
     'use strict';
 
     var PUB = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQZb8u89bi2HsIKPs5YVB-Sd8aeX7MiOWhTySr-K7K0mr977JfSOUIC84XEGjs4nQUmfnaDoNIBIPTR/pub';
+
+    var KOVANA_TREES = 'https://kovana-farm-api.vercel.app/v1/public/farms/kovana/trees';
+
+    // Kovana's health → the label the sheet used.
+    var HEALTH = { HEALTHY: 'Healthy', UNHEALTHY: 'Unhealthy', DEAD: 'Dead' };
+
+    // Kovana photo captions ("Full", "Trunk"…) → the viewer's labels.
+    var CAPTION_KIND = { full: 'Whole tree', trunk: 'Trunk', leaves: 'Leaves', extra: 'Detail' };
 
     var TABS = {
         trees: '1245833071',
@@ -146,8 +161,52 @@
             });
     }
 
+    // ── Kovana API → the same shape build() returns ───────
+    // Photo links are signed (they expire in about a week, and every visit
+    // fetches fresh ones); ask for the 1600 px copy, never the original.
+    function sized(url) {
+        return /[?&]w=/.test(url) || !/\/v1\/photos\?/.test(url) ? url : url + '&w=1600';
+    }
+
+    function fromKovana(res) {
+        return (res && res.data || []).map(function (t) {
+            return {
+                id: String(t.id),
+                tag: t.tag || '',
+                species: t.crop ? t.crop.name : 'Unknown',
+                zone: t.zone || '',
+                status: HEALTH[t.health] || '',
+                tagged: parseDate(t.taggedDate),
+                notes: '',
+                visits: (t.checks || []).map(function (c) {
+                    return {
+                        id: String(c.id),
+                        date: parseDate(c.date),
+                        notes: '',
+                        photos: (c.photos || []).map(function (p, i) {
+                            var kind = CAPTION_KIND[String(p.caption || '').replace(/^photo\s+/i, '').toLowerCase()];
+                            return { label: kind || (PHOTO_KINDS[i] || PHOTO_KINDS[3]).label, url: sized(p.url) };
+                        })
+                    };
+                })
+            };
+        }).sort(function (a, b) { return a.tag.localeCompare(b.tag); });
+    }
+
+    function loadKovana() {
+        return fetch(KOVANA_TREES).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }).then(fromKovana);
+    }
+
     // ── Load + join ───────────────────────────────────────
+    // Kovana first; the sheet (and /api/tree-photos) only if it's unreachable.
     function load() {
+        return loadKovana().catch(loadSheet);
+    }
+
+    function loadSheet() {
         return Promise.all([
             fetchText(csvUrl(TABS.trees)),
             fetchText(csvUrl(TABS.progress)).catch(function () { return ''; }),
@@ -214,6 +273,8 @@
 
     global.TreeProgress = {
         load: load,
+        loadSheet: loadSheet,
+        fromKovana: fromKovana,
         build: build,
         parseCsv: parseCsv,
         rowsToObjects: rowsToObjects,

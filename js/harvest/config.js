@@ -18,7 +18,13 @@
     // If this tab isn't published the fetch fails silently and crop values are
     // shown as-is, so the page degrades instead of breaking. To publish it:
     // File > Share > Publish to web > select "Crops" > CSV.
+    // KOVANA_API wins over both: the Kovana farm app's public API
+    // (https://kovana-farm-api.vercel.app/v1/public/docs). Harvests and crops
+    // are logged in the app (and copied in daily from AppSheet), so the site
+    // reads them there. The sheet URLs stay as a fallback: clear KOVANA_API
+    // to go back to them.
     Harvest.config = {
+        KOVANA_API: 'https://kovana-farm-api.vercel.app/v1/public/farms/kovana',
         API: '',
         CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQZb8u89bi2HsIKPs5YVB-Sd8aeX7MiOWhTySr-K7K0mr977JfSOUIC84XEGjs4nQUmfnaDoNIBIPTR/pub?gid=100&single=true&output=csv',
         CROPS_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQZb8u89bi2HsIKPs5YVB-Sd8aeX7MiOWhTySr-K7K0mr977JfSOUIC84XEGjs4nQUmfnaDoNIBIPTR/pub?gid=1369701246&single=true&output=csv'

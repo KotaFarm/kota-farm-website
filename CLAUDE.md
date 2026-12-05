@@ -27,6 +27,7 @@ Gagan Mani. Runs **Kovana Natural Farm** — a permaculture and regenerative agr
 | Name | What |
 |------|------|
 | **kota-farm-website** | Static HTML site for the farm. gallery-config.js for gallery, plants-config.js for plants, css/styles.css, js/main.js. Opened via file:// locally |
+| **Data sources** | Harvests, crops, stock (produce page + homepage cards) and trees come from the Kovana farm app's public API (`https://kovana-farm-api.vercel.app/v1/public/farms/kovana/...`, repo KotaFarm/farm-manager-api), with the Google Sheet as fallback. Kovana never publishes notes, kilograms left or sales: stock is only available / low / unavailable, and the owner can force "In stock" / "Out of stock" per crop in the app (Crops → Stock on the website). Diary, plant list and newsletter signups stay on Google Sheets. Map: `data-config.js` header |
 → Details: memory/projects/
 
 ## Preferences

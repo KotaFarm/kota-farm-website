@@ -68,6 +68,9 @@
         if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800';
         m = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
         if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800';
+        // Kovana API photo link (signed, no file extension): ask for the
+        // 400 px copy, never the camera original.
+        if (/^https:\/\/[^/]+\/v1\/photos\?/.test(s)) return /[?&]w=/.test(s) ? s : s + '&w=400';
         // Bare http(s) image URL also acceptable
         if (/^https?:\/\/.+\.(jpe?g|png|webp|gif)(\?.*)?$/i.test(s)) return s;
         return '';

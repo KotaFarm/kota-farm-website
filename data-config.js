@@ -8,6 +8,15 @@
 //
 // Diary  → diary-config.js   (reads window.DATA_SOURCES.diary)
 // Plants → farm-diary.html   (reads window.DATA_SOURCES.plants)
+//
+// Farm records come from the Kovana farm app's public API instead
+// (https://kovana-farm-api.vercel.app/v1/public/docs), each with the sheet
+// as a fallback if the API can't be reached:
+//   Harvests + crops → js/harvest/config.js (Harvest.config.KOVANA_API)
+//   Stock (produce page) → js/availability.js (KOVANA_AVAILABILITY)
+//   Stock (homepage cards) → js/main.js (FARM_API)
+//   Trees → js/trees.js (KOVANA_TREES)
+// Diary posts, the plant list and newsletter signups stay on Google Sheets.
 // ─────────────────────────────────────────────────────────────
 
 window.DATA_SOURCES = {
