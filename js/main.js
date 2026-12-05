@@ -142,9 +142,17 @@ function loadPlants() {
 }
 
 // Fresh Produce — vegetable cards for customers.
-// Availability comes via the serverless proxy — the Apps Script URL
-// lives in the FARM_API_URL env var, never in public JS.
-var FARM_API = '/api/availability';
+// Availability comes from the Kovana farm app's public API: a status per
+// crop (AVAILABLE / LOW / UNAVAILABLE), never kilograms or sales.
+var FARM_API = 'https://kovana-farm-api.vercel.app/v1/public/farms/kovana/availability';
+
+// Kovana's answer → the [{ name, available }] list the cards use.
+function availabilityList(res) {
+    if (!res || !Array.isArray(res.data)) throw new Error('bad availability payload');
+    return res.data.map(function(a) {
+        return { name: a.crop.name, available: a.status !== 'UNAVAILABLE' };
+    });
+}
 
 function renderProducePreview() {
     var grid = document.getElementById('produce-grid');
@@ -208,9 +216,12 @@ function loadProduce() {
     }
 
     fetch(FARM_API)
-        .then(function(res) { return res.json(); })
-        .then(function(data) {
-            if (!Array.isArray(data)) throw new Error('bad availability payload');
+        .then(function(res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        })
+        .then(function(res) {
+            var data = availabilityList(res);
             try { sessionStorage.setItem(AVAIL_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
             data.forEach(function(entry) {
                 var match = vegetablesList.find(function(v) { return v.name === entry.name; });

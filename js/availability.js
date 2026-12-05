@@ -1,7 +1,14 @@
 /* ──────────────────────────────────────────────────────────────
    Availability — what's actually for sale right now.
 
-   Derives status from three published Google Sheet tabs:
+   SOURCE: the Kovana farm app's public API (KOVANA_AVAILABILITY below),
+   which works the status out on the server with the same model as
+   compute() here, plus the owner's manual "In stock" / "Out of stock"
+   switch in the app. It answers only a status per crop, never kilograms
+   or sales. If the API can't be reached, load() falls back to the sheet
+   tabs and compute(), described below.
+
+   Fallback: derives status from three published Google Sheet tabs:
      Crops   — the master list. Names, descriptions, shelf life.
      Harvest — every picking event.
      Sale    — every sale.
@@ -37,6 +44,8 @@
         'https://docs.google.com/spreadsheets/d/e/2PACX-1vQZb8u89bi2HsIKPs5YVB-Sd8aeX7MiOWhTySr-K7K0mr977JfSOUIC84XEGjs4nQUmfnaDoNIBIPTR/pub';
 
     var TABS = { crops: '1369701246', harvest: '100', sale: '62849887' };
+
+    var KOVANA_AVAILABILITY = 'https://kovana-farm-api.vercel.app/v1/public/farms/kovana/availability';
 
     // ── Tunables ──────────────────────────────────────────────
     var CONFIG = {
@@ -230,10 +239,56 @@
         }).sort(function (a, b) { return a.name.localeCompare(b.name); });
     }
 
-    // ── Public: fetch all three tabs and compute ──────────────
-    // Never rejects for a single bad tab — Crops alone is enough to render
-    // the catalogue, just with everything marked unavailable.
+    // ── Kovana API → the same shape compute() returns ────────
+    // Kilograms aren't published, so remainingKg / harvestedKg / soldKg are
+    // null. The photo is the newest harvest photo inside the shelf life.
+    function fromKovana(res, nowMs) {
+        var now = nowMs || Date.now();
+        return (res && res.data || []).map(function (a) {
+            var status = String(a.status || '').toLowerCase();
+            var last = parseDate(a.lastHarvestDate);
+            var photo = a.photo && a.photo.url ? a.photo.url + (/[?&]w=/.test(a.photo.url) ? '' : '&w=400') : '';
+            var shown = status !== 'unavailable' && photo;
+            return {
+                id: String(a.crop.id),
+                name: a.crop.name,
+                description: a.description || '',
+                status: status,
+                available: status !== 'unavailable',
+                manual: !!a.manual,
+                remainingKg: null,
+                harvestedKg: null,
+                soldKg: null,
+                shelfLifeDays: a.shelfLifeDays,
+                shelfLifeFromSheet: false,
+                lastHarvest: last,
+                daysSinceHarvest: last ? Math.floor((now - last.getTime()) / DAY_MS) : null,
+                harvestPhoto: shown ? photo : '',
+                harvestPhotoDate: shown ? last : null
+            };
+        }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    }
+
+    function loadKovana() {
+        return fetch(KOVANA_AVAILABILITY).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }).then(function (res) {
+            var list = fromKovana(res);
+            if (!list.length) throw new Error('no crops');
+            return list;
+        });
+    }
+
+    // ── Public: Kovana first, the sheet if it's unreachable ───
     function load() {
+        return loadKovana().catch(loadSheet);
+    }
+
+    // Fetch all three tabs and compute. Never rejects for a single bad tab —
+    // Crops alone is enough to render the catalogue, just with everything
+    // marked unavailable.
+    function loadSheet() {
         return Promise.all([
             fetchText(csvUrl(TABS.crops)),
             fetchText(csvUrl(TABS.harvest)).catch(function () { return ''; }),
@@ -245,6 +300,8 @@
 
     var Availability = {
         load: load,
+        loadSheet: loadSheet,
+        fromKovana: fromKovana,
         compute: compute,
         config: CONFIG,
         normalizeName: normalizeName,

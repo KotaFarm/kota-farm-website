@@ -166,9 +166,53 @@
         Harvest.ui.renderAll();
     }
 
+    // 3c. Kovana public API → the same row shape as rowsFromCsv. Walks every
+    //     page of /harvests (newest first) and loads /crops alongside so crop
+    //     descriptions still show. Kovana never publishes notes, so rows have
+    //     none. Photo links are signed and expire in about a week, which is
+    //     fine: the page fetches them fresh on every visit.
+    var GRADES = { HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };
+
+    function kovanaHarvests(base) {
+        var rows = [];
+        function page(cursor) {
+            var url = base + '/harvests?limit=200' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
+            return fetchJson(url).then(function (res) {
+                (res.data || []).forEach(function (h) {
+                    rows.push({
+                        date: h.date,
+                        crop: h.crop ? h.crop.name : '',
+                        weight: h.weightKg,
+                        quality: GRADES[h.grade] || '',
+                        photoUrl: h.photos && h.photos[0] ? h.photos[0].url : '',
+                        notes: ''
+                    });
+                });
+                // Guard against a server that never stops paging.
+                return res.nextCursor && rows.length < 20000 ? page(res.nextCursor) : rows;
+            });
+        }
+        return page(null);
+    }
+
+    function kovanaCrops(base) {
+        return fetchJson(base + '/crops').then(function (res) {
+            var byName = {};
+            (res.data || []).forEach(function (c) {
+                byName[normalizeCropName(c.name)] = { name: c.name, description: c.description || '' };
+            });
+            Harvest.cropsById = {};
+            Harvest.cropsByName = byName;
+        }, function () {
+            Harvest.cropsById = {};
+            Harvest.cropsByName = {};
+        });
+    }
+
     // 6a. Harvest rows from whichever source is configured.
     function fetchRows() {
         var cfg = Harvest.config;
+        if (cfg.KOVANA_API) return kovanaHarvests(cfg.KOVANA_API);
         if (cfg.API) return fetchJson(cfg.API);
         if (cfg.CSV_URL) return fetchText(cfg.CSV_URL).then(rowsFromCsv);
         return Promise.resolve(Harvest.SAMPLE_DATA);
@@ -177,6 +221,7 @@
     // 6b. Crops lookup. Never rejects — an unreachable or unpublished Crops
     //     tab must not take the whole page down with it.
     function fetchCrops() {
+        if (Harvest.config.KOVANA_API) return kovanaCrops(Harvest.config.KOVANA_API);
         var url = Harvest.config.CROPS_CSV_URL;
         if (!url) return Promise.resolve();
         return fetchText(url)
@@ -212,6 +257,7 @@
         cropsFromCsv: cropsFromCsv,
         resolveCropName: resolveCropName,
         lookupCrop: lookupCrop,
+        fetchRows: fetchRows,
         normalizeCropName: normalizeCropName,
         ingest: ingest,
         applyData: applyData,

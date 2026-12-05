@@ -17,7 +17,7 @@
     if (!cards.length) return;
 
     var H = window.Harvest;
-    if (!H || !H.config || !H.config.CSV_URL || !H.data) { markNoData(); return; }
+    if (!H || !H.config || !H.data || !(H.config.KOVANA_API || H.config.CSV_URL)) { markNoData(); return; }
 
     var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -79,7 +79,5 @@
         });
     }
 
-    H.data.fetchText(H.config.CSV_URL)
-        .then(H.data.rowsFromCsv)
-        .then(render, markNoData);
+    H.data.fetchRows().then(render, markNoData);
 })();
