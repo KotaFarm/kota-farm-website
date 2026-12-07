@@ -2113,6 +2113,25 @@ video.produce-slide {
     }
 }
 
+/* Miyawaki forest video */
+.video-wrapper {
+    max-width: 900px;
+    margin: 0 auto;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(45, 51, 25, 0.12);
+    border: 2px solid var(--earth-light);
+    background: var(--earth-dark);
+}
+
+.video-wrapper iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
 /* Footer */
 footer {
     background: var(--earth-dark);
