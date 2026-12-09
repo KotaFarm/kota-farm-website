@@ -207,6 +207,22 @@
             color: var(--earth-medium);
             line-height: 1.7;
         }
+        .fd-modal-share {
+            margin-top: 1rem;
+            padding: 0.45rem 0.9rem;
+            border: 1px solid var(--earth-light);
+            border-radius: 999px;
+            background: transparent;
+            color: var(--earth-dark);
+            font: inherit;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+        .fd-modal-share:hover { background: rgba(0, 0, 0, 0.04); }
+        .fd-tile-linked {
+            outline: 3px solid var(--earth-light);
+            outline-offset: 3px;
+        }
 
         /* Collapsed month card (past months) */
         .fd-month-card {
@@ -628,7 +644,7 @@
 </footer>
 
 <script src="data-config.js"></script>
-<script src="diary-config.js?v=20260506"></script>
+<script src="diary-config.js?v=20261209"></script>
 <script>
 (function () {
     var timeline = document.getElementById('fd-timeline');
@@ -646,6 +662,28 @@
         return String(text == null ? '' : text)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    // Each entry gets a stable link: farm-diary.html#<slug-of-title>
+    function slugify(text) {
+        return String(text || '').toLowerCase()
+            .replace(/['’]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'entry';
+    }
+
+    function assignSlugs(entries) {
+        var used = { plants: true, updates: true };   // reserved tab names
+        entries.forEach(function (e) {
+            var base = slugify(e.title), slug = base, n = 2;
+            while (used[slug]) slug = base + '-' + (n++);
+            used[slug] = true;
+            e._slug = slug;
+        });
+    }
+
+    function entryUrl(entry) {
+        return location.href.split('#')[0] + '#' + entry._slug;
     }
 
     function monthKey(iso) {
@@ -681,7 +719,8 @@
 
     function isCurrentMonth(key) {
         var now = new Date();
-        var cur = now.getFullYear() + '-' + (now.getMonth() + 1);
+        var mm = now.getMonth() + 1;
+        var cur = now.getFullYear() + '-' + (mm < 10 ? '0' + mm : mm);   // match monthKey's "2026-07" form
         return key === cur;
     }
 
@@ -716,14 +755,36 @@
                     '<span>' + esc(entry.date || dayLabel(entry._dateIso)) + '</span>' +
                 '</div>' +
                 (entry.note ? '<div class="fd-modal-note">' + esc(entry.note) + '</div>' : '') +
+                '<button type="button" class="fd-modal-share">Share this update</button>' +
             '</div>';
+        var share = modalContent.querySelector('.fd-modal-share');
+        share.addEventListener('click', function () { shareEntry(entry, share); });
         overlay.classList.add('open');
         document.body.style.overflow = 'hidden';
+        if (entry._slug) history.replaceState(null, '', '#' + entry._slug);
+    }
+
+    function shareEntry(entry, btn) {
+        var url = entryUrl(entry);
+        if (navigator.share) {
+            navigator.share({ title: entry.title + ' — Kovana Natural Farm', url: url }).catch(function () {});
+            return;
+        }
+        function done() { btn.textContent = 'Link copied'; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
+        } else {
+            window.prompt('Copy this link:', url);
+        }
     }
 
     function closeModal() {
+        if (!overlay.classList.contains('open')) return;
         overlay.classList.remove('open');
         document.body.style.overflow = '';
+        if (location.hash && location.hash !== '#updates' && location.hash !== '#plants') {
+            history.replaceState(null, '', location.pathname + location.search);
+        }
     }
 
     modalClose.addEventListener('click', closeModal);
@@ -738,6 +799,7 @@
     function buildTile(entry) {
         var tile = document.createElement('div');
         tile.className = 'fd-tile';
+        if (entry._slug) tile.id = entry._slug;
         tile.innerHTML =
             (entry.photo
                 ? '<img class="fd-tile-img" src="' + esc(entry.photo) + '" alt="' + esc(entry.title) + '" loading="lazy">'
@@ -779,6 +841,7 @@
         }
 
         timeline.innerHTML = '';
+        assignSlugs(DIARY_ENTRIES);
         var months = groupByMonth(DIARY_ENTRIES);
 
         months.forEach(function (month) {
@@ -823,8 +886,34 @@
         });
     }
 
-    if (typeof DIARY_ENTRIES !== 'undefined' && DIARY_ENTRIES.length) render();
-    window.addEventListener('diary:loaded', render);
+    // Open the entry named in the link (farm-diary.html#our-first-turmeric-harvest)
+    var linkedHandled = false;
+    function openLinkedEntry() {
+        if (linkedHandled) return;
+        var slug = decodeURIComponent(location.hash.replace('#', ''));
+        if (!slug || slug === 'plants' || slug === 'updates') return;
+        var entry = null;
+        DIARY_ENTRIES.forEach(function (e) { if (e._slug === slug) entry = e; });
+        var tile = document.getElementById(slug);
+        if (!entry || !tile) return;
+        linkedHandled = true;
+        var content = tile.closest('.fd-month-content');
+        if (content && !content.classList.contains('open')) {
+            var card = content.previousElementSibling;
+            if (card) toggleMonthCard(card);
+        }
+        tile.classList.add('fd-tile-linked');
+        tile.scrollIntoView({ block: 'center' });
+        openModal(entry);
+    }
+
+    function renderAndLink() {
+        render();
+        if (typeof DIARY_ENTRIES !== 'undefined' && DIARY_ENTRIES.length) openLinkedEntry();
+    }
+
+    if (typeof DIARY_ENTRIES !== 'undefined' && DIARY_ENTRIES.length) renderAndLink();
+    window.addEventListener('diary:loaded', renderAndLink);
 })();
 </script>
 
