@@ -1,4 +1,7 @@
 {
+  "rewrites": [
+    { "source": "/d/:slug", "destination": "/api/diary-share?slug=:slug" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
