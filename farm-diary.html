@@ -682,7 +682,10 @@
         });
     }
 
+    // Shared links go through /d/<slug> so WhatsApp etc. show the entry's own
+    // photo and title (api/diary-share.js), then land on this page's #<slug>.
     function entryUrl(entry) {
+        if (/^https?:$/.test(location.protocol)) return location.origin + '/d/' + entry._slug;
         return location.href.split('#')[0] + '#' + entry._slug;
     }
 

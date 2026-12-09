@@ -147,7 +147,7 @@
                 ["2026-07-21", "Planted moringa trees at the back plot", "farm", "https://drive.google.com/file/d/1CGumiwW1mq1CEkyI2X0zVIdypWpy5XkS/view?usp=drivesdk", "Purchased and brought home a new batch of saplings from the Rajasthan Horticulture & Nursery Society, Kota. The collection included 60 Moringa, 10 Guava, 3 Lasoda, 10 Bamboo, 10 Teak, 2 Kachnar, 4 Chandni, 2 Hibiscus, 2 Morpankhi, 2 Double Chandni, and 2 Champa saplings. These plants will be used to strengthen the farm's food forest, windbreaks, biodiversity, and ornamental landscaping."],
                 ["2026-07-26", "Making of turmeric and Hing powder for the first time", "farm", "https://drive.google.com/file/d/1pvIvkzvqMaeeBwxQKBHSE4fHTRT9CQIU/view?usp=drive_link", ""],
                 ["2026-07-26", "Second lot of Coco peat arrived", "soil", "https://drive.google.com/file/d/1gjFehXDHeKniDCHHOh-woR41xd0np2qL/view?usp=drive_link", "Due to increasing draught, lack of rain. We ordered additional coco pear to retain mosture. They will be put around the plants"],
-                ["2026-12-09", "Our first turmeric harvest", "harvest", "diary/first-turmeric-harvest.webp", "Dug up our first ever turmeric — three bowls of fresh rhizomes, dug by hand and now spread out to dry on the kitchen table. A big milestone for the farm."]
+                ["2026-12-09", "Our first turmeric harvest", "harvest", "diary/first-turmeric-harvest.jpg", "Dug up our first ever turmeric — three bowls of fresh rhizomes, dug by hand and now spread out to dry on the kitchen table. A big milestone for the farm."]
             ]);
         })
         .then(notify); // fire whether success or failure
