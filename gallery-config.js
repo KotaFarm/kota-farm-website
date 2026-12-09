@@ -169,6 +169,21 @@ const galleryItems = [
   // ── 🌾 Harvest ──────────────────────────────────────────────
   // The abundance that comes from working with nature
   {
+    "file": "harvest/first-turmeric-three-bowls.webp",
+    "caption": "Our first turmeric harvest — three bowls of fresh rhizomes, dug by hand",
+    "category": "harvest"
+  },
+  {
+    "file": "harvest/first-turmeric-two-bowls.webp",
+    "caption": "Freshly dug turmeric, still with its fine roots",
+    "category": "harvest"
+  },
+  {
+    "file": "harvest/first-turmeric-drying.webp",
+    "caption": "The first turmeric spread out to dry on the kitchen table",
+    "category": "harvest"
+  },
+  {
     "file": "harvest/carrot-chickpea-harvest.webp",
     "caption": "Fresh-pulled carrot and chickpea — straight from the soil to hand",
     "category": "harvest"
