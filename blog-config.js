@@ -44,6 +44,15 @@
 
 const BLOG_POSTS = [
     {
+        slug:        "turmeric-under-trees",
+        date:        "December 9, 2026",
+        title:       "Turmeric Under the Trees: Our First Harvest",
+        summary:     "A year ago we planted turmeric in the shade of our trees as an experiment. This month we dug up our first harvest. For every farmer who says trees stop crops from growing: it is all about choosing the right crop.",
+        cover:       "blog/images/turmeric-under-trees/turmeric-harvest-three-bowls.jpg",
+        tag:         "harvest",
+        readingTime: "4 min read"
+    },
+    {
         slug:        "soil-healed-itself",
         date:        "October 3, 2026",
         title:       "The Soil Healed Itself — We Mostly Got Out of the Way",
